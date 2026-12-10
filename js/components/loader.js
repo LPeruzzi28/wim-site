@@ -11,8 +11,15 @@ const EXIT_MS = 900;
 const INTRO_OVERLAP_MS = 450;
 /** Vitesse des vagues du liquide, en largeurs de motif par seconde. */
 const WAVE_SPEED = 0.45;
-/** Pause une fois le mot plein, avant que le rideau se lève. */
-const HOLD_FULL_MS = 350;
+/** Un lancer de pièce : durée du vol, tours complets pendant le vol (nombre entier : elle retombe côté « wim! »). */
+const TOSS_MS = 1300;
+const TOSS_TURNS = 4;
+/** Hauteur du lancer : une part de la scène, plafonnée. */
+const TOSS_HEIGHT_RATIO = 0.34;
+const MAX_TOSS_HEIGHT_PX = 260;
+/** Rebonds après l'atterrissage, puis pause (pièce posée, mot plein) avant que le rideau se lève. */
+const BOUNCE_MS = 520;
+const HOLD_MS = 260;
 /** Constante de temps du compteur : plus elle est petite, plus il suit vite l'avancement réel. */
 const COUNTER_SMOOTHING_MS = 140;
 
@@ -44,8 +51,9 @@ function heroVideoReady() {
 }
 
 /**
- * Écran de chargement : reste affiché jusqu'à ce que les polices, la page et la vidéo du hero soient prêtes,
- * puis lève le rideau. À appeler après initSmoothScroll (il bloque le défilement pendant le chargement).
+ * Écran de chargement : une pièce lancée en l'air comme un pile ou face, dont la face « wim! » se remplit de liquide
+ * selon l'avancement. Il reste affiché jusqu'à ce que les polices, la page et la vidéo du hero soient prêtes ET que la
+ * pièce soit retombée (côté « wim! »), puis lève le rideau. À appeler après initSmoothScroll (il bloque le défilement pendant le chargement).
  *
  * @returns {{ introReady: Promise<void> }}  Se résout quand le hero peut lancer son animation d'entrée.
  */
@@ -54,7 +62,11 @@ export function initLoader() {
     if (!loader) return { introReady: Promise.resolve() };
 
     const count = requireById("loader-count");
-    const liquid = /** @type {HTMLElement} */ (loader.querySelector(".loader-word-fill"));
+    const liquid = requireById("loader-stage").querySelector(".loader-word-fill");
+    const stage = requireById("loader-stage");
+    const coin = requireById("coin");
+    const shadow = requireById("coin-shadow");
+    const call = requireById("loader-call");
     const reduced = prefersReducedMotion();
 
     const background = [...document.body.children].filter(node => node !== loader && node.tagName !== "SCRIPT");
@@ -75,7 +87,6 @@ export function initLoader() {
     let releaseIntro = () => {};
     const introReady = new Promise(resolve => { releaseIntro = resolve; });
 
-    let exiting = false;
     function exit() {
         loader.classList.add("is-done");
         scrollLock.unlock();
@@ -84,9 +95,24 @@ export function initLoader() {
         setTimeout(() => { stopped = true; loader.remove(); }, reduced ? 400 : EXIT_MS + 100);
     }
 
+    let tossHeight = 0;
+    new ResizeObserver(() => { tossHeight = Math.min(stage.clientHeight * TOSS_HEIGHT_RATIO, MAX_TOSS_HEIGHT_PX); }).observe(stage);
+
+    /** Pose de la pièce : y (px, négatif = vers le haut), angle de rotation autour de l'axe horizontal, hauteur relative 0..1. */
+    function placeCoin(y, angle, wobble) {
+        const lift = tossHeight > 0 ? Math.min(-y / tossHeight, 1) : 0;
+        coin.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) scale(${(1 + 0.14 * lift).toFixed(3)}) rotateZ(${wobble.toFixed(2)}deg) rotateX(${angle.toFixed(1)}deg)`;
+        shadow.style.transform = `scale(${(1 - 0.45 * lift).toFixed(3)})`;
+        shadow.style.opacity = String(1 - 0.6 * lift);
+    }
+
     let shown = 0;
     let last = startedAt;
     let stopped = false;
+    /** @type {"toss" | "bounce" | "hold" | "done"} */
+    let phase = reduced ? "hold" : "toss";
+    let phaseStart = startedAt;
+
     function frame(now) {
         if (stopped) return;
         const elapsed = now - startedAt;
@@ -99,14 +125,26 @@ export function initLoader() {
         last = now;
 
         const full = finished && shown > 0.995;
-        const level = full ? 1 : shown;
         count.firstChild.nodeValue = String(full ? 100 : Math.floor(shown * 100));
-        liquid.style.setProperty("--level", level.toFixed(4));
+        liquid.style.setProperty("--level", (full ? 1 : shown).toFixed(4));
         if (!reduced) liquid.style.setProperty("--wave", ((now / 1000) * WAVE_SPEED).toFixed(3));
 
-        if (full && !exiting) {
-            exiting = true;
-            setTimeout(exit, reduced ? 0 : HOLD_FULL_MS);   // le mot reste plein un instant, les vagues continuent
+        const t = now - phaseStart;
+        if (phase === "toss") {
+            // Vol : trajectoire en parabole, rotation régulière, léger balancement de côté.
+            const u = Math.min(t / TOSS_MS, 1);
+            placeCoin(-tossHeight * 4 * u * (1 - u), TOSS_TURNS * 360 * u, 5 * Math.sin(u * Math.PI * 3));
+            if (u >= 1) {
+                phaseStart = now;
+                if (finished) { phase = "bounce"; call.textContent = "face !"; }   // sinon : nouveau lancer
+            }
+        } else if (phase === "bounce") {
+            const u = Math.min(t / BOUNCE_MS, 1);
+            placeCoin(-tossHeight * 0.07 * (1 - u) * Math.abs(Math.sin(u * Math.PI * 2)), 0, 0);
+            if (u >= 1) { phase = "hold"; phaseStart = now; }
+        } else if (phase === "hold" && full && t >= (reduced ? 0 : HOLD_MS)) {
+            phase = "done";
+            exit();
         }
         requestAnimationFrame(frame);
     }
