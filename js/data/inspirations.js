@@ -75,5 +75,11 @@ export const inspirations = [
         tag: "Logo from the 90s",
         link: "https://www.tiktok.com/@kxdlogos",
         image: "inspirations/kxd logos/Capture d’écran 2026-07-04 à 22.49.17.png"
+    },
+    {
+        name: "Entourage",
+        tag: "Ski YouTuber",
+        link: "https://www.youtube.com/@entourage_crew",
+        image: "inspirations/entourage/entourage-logo.png"
     }
 ];

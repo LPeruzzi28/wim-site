@@ -10,6 +10,7 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-stopped { overflow: hidden; }
 
 html {
+    scrollbar-gutter: stable;   /* pas de décalage de la page quand le défilement est bloqué (chargement, détail d'un projet) */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }

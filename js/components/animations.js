@@ -3,19 +3,26 @@ import { prefersReducedMotion } from "../lib/dom.js";
 /**
  * Animations d'entrée et de défilement (GSAP + ScrollTrigger). Sans GSAP, ou avec « moins d'animations »,
  * la page s'affiche simplement, sans animation.
+ *
+ * @param {Promise<void>} [introReady]  Se résout quand l'écran de chargement se retire : l'entrée du hero attend ce moment.
  */
-export function initAnimations() {
+export function initAnimations(introReady = Promise.resolve()) {
     const { gsap, ScrollTrigger } = window;
     if (!gsap || !ScrollTrigger || prefersReducedMotion()) return;
 
     gsap.registerPlugin(ScrollTrigger);
 
-    // Entrée du hero
-    gsap.timeline({ defaults: { ease: "power4.out" } })
+    // Entrée du hero (créée en pause : elle démarre quand l'écran de chargement se lève)
+    const heroIntro = gsap.timeline({ paused: true, defaults: { ease: "power4.out" } })
         .from(".hero-title .line > span", { yPercent: 110, duration: 1.3, stagger: 0.12 }, 0.1)
         .from(".hero-intro", { opacity: 0, y: 12, duration: 0.9 }, 0.3)
         .from(".hero-video--lead", { scale: 1.2, duration: 2.4, ease: "expo.out" }, 0)
         .from(".site-header", { opacity: 0, duration: 0.8, clearProps: "opacity" }, 0.5);
+
+    introReady.then(() => {
+        heroIntro.play();
+        ScrollTrigger.refresh();   // la page vient d'être débloquée : on recalcule les positions
+    });
 
     // Titres de section
     gsap.utils.toArray(".section-head").forEach(head => {

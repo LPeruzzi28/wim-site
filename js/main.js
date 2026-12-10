@@ -14,6 +14,7 @@ import { initAudioPlayer } from "./components/audio-player.js";
 import { initHeroVideo } from "./components/hero-video.js";
 import { initSmoothScroll } from "./components/smooth-scroll.js";
 import { initScrollSpy } from "./components/scroll-spy.js";
+import { initLoader } from "./components/loader.js";
 import { initAnimations } from "./components/animations.js";
 
 const modal = initProjectModal();
@@ -24,4 +25,8 @@ initAudioPlayer(clips);
 initHeroVideo();
 initSmoothScroll();
 initScrollSpy();
-initAnimations();
+
+// L'écran de chargement vient en dernier (il a besoin du défilement et de la vidéo déjà initialisés) ;
+// l'animation d'entrée du hero attend qu'il se retire.
+const loader = initLoader();
+initAnimations(loader.introReady);
