@@ -1,7 +1,7 @@
 /**
- * Écran de chargement : une pièce de 5 lancée en l'air comme un pile ou face (js/components/loader.js pilote le vol).
- * La face porte le « wim! » qui se remplit de liquide selon l'avancement réel du chargement ; le dos porte le « 5 ».
- * La pièce retombe toujours côté « wim! », puis le rideau se lève et l'animation du hero démarre.
+ * Écran de chargement : un grand « wim! » dessiné en contour qui se remplit de bas en haut selon
+ * l'avancement réel du chargement (--level, piloté par js/components/loader.js), avec un compteur en %.
+ * Une fois tout chargé, le rideau se lève et l'animation du hero démarre.
  */
 
 .loader {
@@ -20,8 +20,7 @@
 
 .loader.is-done { transform: translateY(-100%); }
 
-.loader-top,
-.loader-bottom {
+.loader-top {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
@@ -30,128 +29,27 @@
     font-stretch: 112%;
 }
 
-.loader-bottom { align-items: flex-end; }
-
-/* ---------- La scène et la pièce ---------- */
-
-.loader-stage {
-    --coin: clamp(11rem, 44vmin, 25rem);   /* diamètre de la pièce : tout le reste s'en déduit */
-    position: relative;
-    flex: 1;
-    display: grid;
-    place-items: center;
-    min-height: 0;
-    perspective: 1400px;
-}
-
-.coin-shadow {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: calc(var(--coin) * 0.85);
-    height: calc(var(--coin) * 0.14);
-    margin: calc(var(--coin) * 0.56) 0 0 calc(var(--coin) * -0.425);
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(43, 17, 9, 0.38), rgba(43, 17, 9, 0));
-}
-
-.coin {
-    position: relative;
-    width: var(--coin);
-    height: var(--coin);
-    transform-style: preserve-3d;
-    will-change: transform;
-}
-
-/* Tranche : des disques empilés (orange, cerclés d'encre) qui donnent l'épaisseur quand la pièce tourne. */
-.coin-edge {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: var(--c2);
-    border: 2px solid var(--ink);
-    transform: translateZ(calc(var(--z) * var(--coin) * 0.0065));
-}
-
-.coin-face {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--on-c);
-    border: calc(var(--coin) * 0.012) solid var(--ink);
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-}
-
-.coin-front { transform: translateZ(calc(var(--coin) * 0.03)); }
-.coin-back { transform: rotateX(180deg) translateZ(calc(var(--coin) * 0.03)); }
-
-/* Liseré perlé et filet intérieur, communs aux deux faces. */
-.coin-face::before,
-.coin-face::after {
-    content: "";
-    position: absolute;
-    border-radius: 50%;
-    pointer-events: none;
-}
-
-.coin-face::before {
-    inset: 2.2%;
-    background: repeating-conic-gradient(var(--ink) 0 1.3deg, transparent 1.3deg 4.5deg);
-    -webkit-mask: radial-gradient(circle closest-side, transparent 92%, #000 93%);
-    mask: radial-gradient(circle closest-side, transparent 92%, #000 93%);
-}
-
-.coin-face::after {
-    inset: 11%;
-    border: 2px solid var(--ink);
-}
-
-/* Le dos : le « 5 » et un petit rappel de la marque. */
-.coin-five {
-    font-size: calc(var(--coin) * 0.52);
-    font-weight: 800;
-    font-stretch: 125%;
-    line-height: 0.8;
-    letter-spacing: -0.04em;
-    transform: translateY(-4%);
-}
-
-.coin-sub {
-    position: absolute;
-    bottom: 19%;
-    font-size: calc(var(--coin) * 0.07);
-    font-weight: 800;
-    font-stretch: 125%;
-    letter-spacing: -0.02em;
-}
-
-.coin-sub i { font-style: normal; color: var(--c1); }
-
-/* ---------- Le mot sur la face : contour + liquide ----------
-   Un calque en contour, et le même mot rempli de « liquide » qui monte (deux vagues décalées : orange derrière,
-   cobalt devant). Le niveau (--level, de 0 à 1) et la phase des vagues (--wave) sont pilotés par loader.js.
+/* Le mot : un calque en contour, et le même mot rempli de « liquide » qui monte (deux vagues décalées : orange derrière,
+   cobalt devant). Le niveau (--level, de 0 à 1) et la phase des vagues (--wave) sont pilotés par js/components/loader.js.
    Le liquide est un fond découpé par les lettres (background-clip: text) ; tout est en « em » pour suivre la taille du mot.
    Le padding agrandit la boîte du texte (lettres plus hautes que l'interligne) pour que rien ne soit rogné. */
 .loader-word {
     position: relative;
-    margin: 0;
+    align-self: flex-start;
+    margin: 0 0 0 -0.05em;
     padding: 0.14em 0.06em 0.06em;
     font-family: var(--sans);
     font-stretch: 125%;
     font-weight: 800;
-    font-size: calc(var(--coin) * 0.232);
+    font-size: clamp(7rem, 33vw, 38rem);
     line-height: 0.8;
     letter-spacing: -0.06em;
-    transform: translate(-0.02em, -0.03em);   /* recentre les lettres (jambages et hampes) dans le rond */
 }
 
 .loader-word-base {
     display: block;
     color: transparent;
-    -webkit-text-stroke: 1.5px var(--ink);
+    -webkit-text-stroke: 2px var(--ink);
 }
 
 .loader-word-fill {
@@ -180,12 +78,8 @@
 
 .loader-word i { font-style: normal; }   /* « ! » : pas d'italique, pour que le contour et le liquide coïncident */
 
-/* ---------- Bas de l'écran : le « pile ou face ? » et le compteur ---------- */
-
-.loader-call { min-width: 8ch; }
-
 .loader-count {
-    margin: 0;
+    align-self: flex-end;
     font-size: clamp(3rem, 9vw, 8rem);
     font-weight: 800;
     font-stretch: 125%;
