@@ -78,7 +78,7 @@ export const inspirations = [
     },
     {
         name: "Entourage",
-        tag: "Ski YouTuber",
+        tag: "Ski crew",
         link: "https://www.youtube.com/@entourage_crew",
         image: "inspirations/entourage/entourage-logo.png"
     }

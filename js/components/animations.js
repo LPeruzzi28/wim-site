@@ -1,4 +1,5 @@
 import { prefersReducedMotion } from "../lib/dom.js";
+import { marqueeSpeed } from "./inspo-marquee.js";
 
 /**
  * Animations d'entrée et de défilement (GSAP + ScrollTrigger). Sans GSAP, ou avec « moins d'animations »,
@@ -39,18 +40,15 @@ export function initAnimations(introReady = Promise.resolve()) {
     });
 
     // Rangées d'inspirations : elles accélèrent quand on scrolle vite, puis reviennent à leur vitesse normale
-    const marqueeAnimations = () => [...document.querySelectorAll(".inspo-track")].flatMap(track => track.getAnimations());
     ScrollTrigger.create({
         trigger: ".inspo",
         start: "top bottom",
         end: "bottom top",
         onUpdate: self => {
             const rate = 1 + Math.min(Math.abs(self.getVelocity()) / 500, 5);
-            marqueeAnimations().forEach(animation => {
-                gsap.to(animation, {
-                    playbackRate: rate, duration: 0.25, overwrite: true,
-                    onComplete: () => gsap.to(animation, { playbackRate: 1, duration: 1.2 })
-                });
+            gsap.to(marqueeSpeed, {
+                boost: rate, duration: 0.25, overwrite: true,
+                onComplete: () => gsap.to(marqueeSpeed, { boost: 1, duration: 1.2 })
             });
         }
     });

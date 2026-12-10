@@ -9,6 +9,10 @@ const MAX_WAIT_MS = 8000;
 const EXIT_MS = 900;
 /** Le hero démarre pendant que le rideau finit de se lever. */
 const INTRO_OVERLAP_MS = 450;
+/** Vitesse des vagues du liquide, en largeurs de motif par seconde. */
+const WAVE_SPEED = 0.45;
+/** Pause une fois le mot plein, avant que le rideau se lève. */
+const HOLD_FULL_MS = 350;
 /** Constante de temps du compteur : plus elle est petite, plus il suit vite l'avancement réel. */
 const COUNTER_SMOOTHING_MS = 140;
 
@@ -50,6 +54,7 @@ export function initLoader() {
     if (!loader) return { introReady: Promise.resolve() };
 
     const count = requireById("loader-count");
+    const liquid = /** @type {HTMLElement} */ (loader.querySelector(".loader-word-fill"));
     const reduced = prefersReducedMotion();
 
     const background = [...document.body.children].filter(node => node !== loader && node.tagName !== "SCRIPT");
@@ -70,32 +75,40 @@ export function initLoader() {
     let releaseIntro = () => {};
     const introReady = new Promise(resolve => { releaseIntro = resolve; });
 
+    let exiting = false;
     function exit() {
         loader.classList.add("is-done");
         scrollLock.unlock();
         background.forEach(node => { node.inert = false; });
         setTimeout(releaseIntro, reduced ? 0 : INTRO_OVERLAP_MS);
-        setTimeout(() => loader.remove(), reduced ? 400 : EXIT_MS + 100);
+        setTimeout(() => { stopped = true; loader.remove(); }, reduced ? 400 : EXIT_MS + 100);
     }
 
     let shown = 0;
     let last = startedAt;
+    let stopped = false;
     function frame(now) {
+        if (stopped) return;
         const elapsed = now - startedAt;
         // Avancement réel (1/3 par tâche terminée) + une lente progression jusqu'à la prochaine tâche,
-        // pour que le compteur ne reste jamais figé.
+        // pour que le liquide ne reste jamais figé.
         const creep = Math.min(elapsed / 3000, 0.9);
         const target = finished ? 1 : Math.min((completed + creep) / tasks.length, 0.97);
 
         shown += (target - shown) * (1 - Math.exp(-(now - last) / COUNTER_SMOOTHING_MS));
         last = now;
 
-        const percent = finished && shown > 0.995 ? 100 : Math.floor(shown * 100);
-        count.firstChild.nodeValue = String(percent);
-        loader.style.setProperty("--progress", `${percent}%`);
+        const full = finished && shown > 0.995;
+        const level = full ? 1 : shown;
+        count.firstChild.nodeValue = String(full ? 100 : Math.floor(shown * 100));
+        liquid.style.setProperty("--level", level.toFixed(4));
+        if (!reduced) liquid.style.setProperty("--wave", ((now / 1000) * WAVE_SPEED).toFixed(3));
 
-        if (percent >= 100) exit();
-        else requestAnimationFrame(frame);
+        if (full && !exiting) {
+            exiting = true;
+            setTimeout(exit, reduced ? 0 : HOLD_FULL_MS);   // le mot reste plein un instant, les vagues continuent
+        }
+        requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
 

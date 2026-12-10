@@ -7,6 +7,7 @@ const PLAYER_VOLUME = 0.2;
 
 /**
  * Lecteur audio : joue des extraits dans un ordre aléatoire (sans répétition rapprochée).
+ * Il démarre en pause (rien ne se lance tout seul) ; ensuite les extraits s'enchaînent.
  *
  * @param {Clip[]} clips
  */
@@ -81,15 +82,7 @@ export function initAudioPlayer(clips) {
 
     loadClip(pickRandomIndex());
 
-    // Les navigateurs bloquent la lecture automatique avec son avant une interaction de l'utilisateur :
-    // on tente directement, puis on retente à la première interaction si c'est refusé.
-    audio.play().then(() => setPlayingState(true)).catch(() => {
-        const startOnInteraction = () => {
-            ["click", "keydown", "touchstart"].forEach(type => document.removeEventListener(type, startOnInteraction));
-            play();
-        };
-        ["click", "keydown", "touchstart"].forEach(type => document.addEventListener(type, startOnInteraction, { once: true }));
-    });
+    // Pas de lecture automatique : la musique ne démarre que si le visiteur appuie sur lecture.
 
     toggle.addEventListener("click", () => { if (audio.paused) play(); else pause(); });
     next.addEventListener("click", playRandom);

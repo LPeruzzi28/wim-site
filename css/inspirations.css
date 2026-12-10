@@ -1,7 +1,8 @@
 /**
- * Section « inspo » : deux rangées de cartes qui défilent en sens inverse (animation CSS, vitesse boostée
- * par animations.js quand on scrolle vite). Les rangées contiennent leur liste dupliquée : le décalage de
- * -50 % boucle sans coupure.
+ * Section « inspo » : deux rangées de cartes qui défilent en sens inverse. Le défilement est piloté par
+ * js/components/inspo-marquee.js (automatique, mais le visiteur peut aussi glisser / faire défiler lui-même ;
+ * la vitesse est boostée par animations.js quand on scrolle vite). Les rangées contiennent leur liste dupliquée :
+ * le décalage d'un demi-tour boucle sans coupure.
  */
 
 .inspo { padding-bottom: 1rem; }
@@ -14,23 +15,20 @@
     padding: 1rem 0 0.5rem;
 }
 
-.inspo-row { overflow: hidden; }
+.inspo-row {
+    overflow: clip;            /* clip (et non hidden) : le focus clavier ne peut pas faire défiler la rangée tout seul */
+    cursor: grab;
+    touch-action: pan-y;       /* le geste vertical fait défiler la page, l'horizontal fait glisser la rangée */
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.inspo-row.is-dragging { cursor: grabbing; }
 
 .inspo-track {
     display: flex;
     width: max-content;
-    animation: inspo-scroll 55s linear infinite;
-}
-
-.inspo-row:nth-child(2) .inspo-track {
-    animation-direction: reverse;
-    animation-duration: 63s;
-}
-
-.inspo-rows:hover .inspo-track { animation-play-state: paused; }
-
-@keyframes inspo-scroll {
-    to { transform: translateX(-50%); }
+    will-change: transform;
 }
 
 /* Cartes : image carrée en noir et blanc qui passe en couleur, nom dessous.
@@ -115,8 +113,3 @@
 }
 
 .inspo-card:hover .inspo-card-name { transform: translateX(0.25rem); }
-
-@media (prefers-reduced-motion: reduce) {
-    .inspo-track { animation: none; }
-    .inspo-row { overflow-x: auto; }
-}

@@ -1,6 +1,6 @@
 /**
  * Écran de chargement : un grand « wim! » dessiné en contour qui se remplit de bas en haut selon
- * l'avancement réel du chargement (--progress, piloté par js/components/loader.js), avec un compteur en %.
+ * l'avancement réel du chargement (--level, piloté par js/components/loader.js), avec un compteur en %.
  * Une fois tout chargé, le rideau se lève et l'animation du hero démarre.
  */
 
@@ -29,11 +29,15 @@
     font-stretch: 112%;
 }
 
-/* Le mot : un calque en contour, et le même mot plein, révélé de bas en haut. */
+/* Le mot : un calque en contour, et le même mot rempli de « liquide » qui monte (deux vagues décalées : orange derrière,
+   cobalt devant). Le niveau (--level, de 0 à 1) et la phase des vagues (--wave) sont pilotés par js/components/loader.js.
+   Le liquide est un fond découpé par les lettres (background-clip: text) ; tout est en « em » pour suivre la taille du mot.
+   Le padding agrandit la boîte du texte (lettres plus hautes que l'interligne) pour que rien ne soit rogné. */
 .loader-word {
     position: relative;
     align-self: flex-start;
     margin: 0 0 0 -0.05em;
+    padding: 0.14em 0.06em 0.06em;
     font-family: var(--sans);
     font-stretch: 125%;
     font-weight: 800;
@@ -49,16 +53,30 @@
 }
 
 .loader-word-fill {
+    --level: 0;
+    --wave: 0;
+    --top: calc(1em - var(--level) * 1.02em);   /* haut du liquide dans la boîte : sous les lettres à 0, au-dessus à 1 */
     position: absolute;
     inset: 0;
-    color: var(--ink);
-    clip-path: inset(calc(100% - var(--progress, 0%)) 0 0 0);
+    padding: inherit;
+    color: transparent;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 10Q25 0 50 10T100 10V20H0Z' fill='%233243CF'/%3E%3C/svg%3E"),
+        linear-gradient(var(--c1), var(--c1)),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 10Q25 20 50 10T100 10V20H0Z' fill='%23EE6A26'/%3E%3C/svg%3E"),
+        linear-gradient(var(--c2), var(--c2));
+    background-repeat: repeat-x, no-repeat, repeat-x, no-repeat;
+    background-size: 1.1em 0.16em, 100% 2em, 1.5em 0.16em, 100% 2em;
+    background-position:
+        calc(var(--wave) * 1em) var(--top),
+        0 calc(var(--top) + 0.15em),
+        calc(var(--wave) * -0.7em) calc(var(--top) - 0.07em),
+        0 calc(var(--top) + 0.08em);
+    -webkit-background-clip: text;
+    background-clip: text;
 }
 
-.loader-word-fill i {
-    font-style: normal;
-    color: var(--c1);
-}
+.loader-word i { font-style: normal; }   /* « ! » : pas d'italique, pour que le contour et le liquide coïncident */
 
 .loader-count {
     align-self: flex-end;

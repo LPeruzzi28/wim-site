@@ -46,10 +46,12 @@ projet-ecole/ inspirations/ Visuels et PDF des projets / des créateurs
 - **Ajouter un projet** : ajouter un objet dans `js/data/projects.js` (titre, catégorie, description, image, liens).
   L'accordéon s'adapte automatiquement au nombre de projets.
 - **Ajouter une inspiration** : `js/data/inspirations.js`.
-- **Ajouter un morceau** : déposer l'extrait dans `audio/` puis l'ajouter dans `js/data/clips.js`.
+- **Rangées inspo** : elles défilent toutes seules, et le visiteur peut les faire glisser (souris, doigt), utiliser le trackpad
+  horizontal ou le clavier (`js/components/inspo-marquee.js`). Le défilement se met en pause au survol.
+- **Ajouter un morceau** : déposer l'extrait dans `audio/` puis l'ajouter dans `js/data/clips.js`.  La musique ne démarre pas toute seule : le visiteur appuie sur lecture.
 - **Écran de chargement** : `css/loader.css` + `js/components/loader.js` (balisage au début du `<body>` dans `index.html`).
-  Il attend les polices, le chargement de la page et la première image de la vidéo du hero (8 s maximum), reste au moins
-  0,9 s, puis lève le rideau et lance l'animation du hero. Pour ajouter une condition d'attente, ajouter une promesse à `tasks`.
+  Le « wim! » se remplit de liquide (deux vagues, niveau = avancement réel). Il attend les polices, le chargement de la page
+  et la première image de la vidéo du hero (8 s maximum), reste au moins 0,9 s, puis lève le rideau et lance l'animation du hero. Pour ajouter une condition d'attente, ajouter une promesse à `tasks`.
 - **Changer la vidéo du hero** : remplacer `video/ski-loop.mp4` (idéalement 1280×720, sans son, moins de 5 Mo)
   et `video/ski-poster.jpg` (image affichée avant le chargement).
 
